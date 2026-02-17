@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asal Sayı Dedektifi</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --card-bg: #16213e;
+            --text: #e94560;
+            --accent: #0f3460;
+            --prime: #2ecc71;
+            --composite: #f1c40f;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--text);
+            border-bottom: 2px solid var(--text);
+            padding-bottom: 10px;
+        }
+
+        .instructions {
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .numbers-shelf {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            min-height: 80px;
+        }
+
+        .number-card {
+            width: 55px;
+            height: 55px;
+            background: var(--accent);
+            border: 2px solid var(--text);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: grab;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .number-card:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 10px var(--text);
+        }
+
+        .zones {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .zone {
+            flex: 1;
+            min-width: 300px;
+            min-height: 300px;
+            background: var(--card-bg);
+            border: 3px dashed #444;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            transition: border-color 0.3s;
+        }
+
+        .zone.hover {
+            border-color: var(--text);
+        }
+
+        .zone-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        #zone-prime .zone-title {
+            color: var(--prime);
+        }
+
+        #zone-composite .zone-title {
+            color: var(--composite);
+        }
+
+        .zone-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+        }
+
+        .placed-num {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 5px;
+            text-align: center;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        #feedback {
+            margin-top: 20px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            height: 2.5rem;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background: var(--text);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Asal Sayı Dedektifi</h1>
+    <p class="instructions">Sayıları doğru kategorilerine ayır. Dikkatli ol, bazıları yanıltıcı olabilir!</p>
+
+    <div class="game-container">
+        <div class="numbers-shelf" id="shelf">
+            <!-- Numbers -->
+        </div>
+
+        <div class="zones">
+            <div class="zone" id="zone-prime" data-type="prime">
+                <div class="zone-title">Asal Sayılar</div>
+                <div class="zone-grid"></div>
+            </div>
+            <div class="zone" id="zone-composite" data-type="composite">
+                <div class="zone-title">Bileşik Sayılar</div>
+                <div class="zone-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="feedback"></div>
+    <button onclick="location.reload()">Yeni Sayılar</button>
+
+    <script>
+        const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+        const traps = [51, 57, 87, 91, 93, 95]; // Divisible but look prime to some
+
+        const shelf = document.getElementById('shelf');
+        const feedback = document.getElementById('feedback');
+        const zones = document.querySelectorAll('.zone');
+        let solved = 0;
+        let total = 10;
+
+        function isPrime(num) {
+            if (num < 2) return false;
+            for (let i = 2; i <= Math.sqrt(num); i++) {
+                if (num % i === 0) return false;
+            }
+            return true;
+        }
+
+        function initGame() {
+            const selected = [];
+            // Pick some primes
+            for (let i = 0; i < 5; i++) {
+                const p = primes[Math.floor(Math.random() * primes.length)];
+                if (!selected.includes(p)) selected.push(p);
+            }
+            // Pick some composites and traps
+            for (let i = 0; i < 5; i++) {
+                let c;
+                if (Math.random() > 0.5) {
+                    c = traps[Math.floor(Math.random() * traps.length)];
+                } else {
+                    c = Math.floor(Math.random() * 90) + 10;
+                    while (isPrime(c) || selected.includes(c)) c++;
+                }
+                if (!selected.includes(c)) selected.push(c);
+            }
+
+            selected.sort(() => Math.random() - 0.5).forEach((num, i) => {
+                const card = document.createElement('div');
+                card.className = 'number-card';
+                card.draggable = true;
+                card.innerText = num;
+                card.id = `n-${i}`;
+                card.dataset.val = num;
+
+                card.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('id', card.id);
+                    e.dataTransfer.setData('val', num);
+                });
+
+                shelf.appendChild(card);
+            });
+            total = selected.length;
+        }
+
+        zones.forEach(zone => {
+            zone.addEventListener('dragover', e => {
+                e.preventDefault();
+                zone.classList.add('hover');
+            });
+
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('hover');
+            });
+
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('hover');
+
+                const val = parseInt(e.dataTransfer.getData('val'));
+                const id = e.dataTransfer.getData('id');
+                const targetType = zone.dataset.type;
+
+                const correctType = isPrime(val) ? 'prime' : 'composite';
+
+                if (targetType === correctType) {
+                    const card = document.getElementById(id);
+                    const item = document.createElement('div');
+                    item.className = 'placed-num';
+                    item.innerText = val;
+                    zone.querySelector('.zone-grid').appendChild(item);
+                    card.remove();
+                    solved++;
+
+                    feedback.innerText = "Doğru Analiz! ✅";
+                    feedback.style.color = "var(--prime)";
+
+                    if (solved === total) {
+                        feedback.innerText = "Tebrikler Dedektif! Tüm sayıları çözdün. 🔍🏆";
+                    }
+                } else {
+                    feedback.innerText = `Hata! ${val} bir ${correctType === 'prime' ? 'asal' : 'bileşik'} sayıdır. ❌`;
+                    feedback.style.color = "var(--text)";
+                    setTimeout(() => feedback.innerText = "", 2000);
+                }
+            });
+        });
+
+        initGame();
+    </script>
+</body>
+
+</html>
